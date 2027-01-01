@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827"><title>MapleTrade AI — Research & Paper Trading</title>
+<style>
+:root{--bg:#0b1220;--panel:#121d30;--panel2:#18263c;--line:#263750;--text:#eef4ff;--muted:#9aabc2;--green:#49d49a;--red:#ff7777;--gold:#f3c969;--blue:#7eb7ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
+header{padding:20px max(18px,calc((100% - 1100px)/2));border-bottom:1px solid var(--line);background:#101a2b}
+h1{margin:0;font-size:22px}header p{margin:5px 0 0;color:var(--muted);font-size:13px}
+main{max-width:1100px;margin:auto;padding:18px;display:grid;gap:16px}
+.notice{padding:12px 14px;border:1px solid #715d2c;background:#332a17;border-radius:12px;color:#f7df9c;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.card{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:16px;min-width:0}
+.metric{font-size:24px;font-weight:700;margin-top:5px}.muted{color:var(--muted);font-size:12px}.sectionhead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}h2{font-size:16px;margin:0}
+button,input,select{font:inherit;border-radius:9px;border:1px solid var(--line);padding:10px;background:var(--panel2);color:var(--text)}
+button{cursor:pointer;font-weight:650}button.primary{background:#245d9c;border-color:#3479bd}button.good{background:#14553e;border-color:#267c5a}button.bad{background:#642d36;border-color:#9b4553}button:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row input{min-width:0;flex:1}.pill{border:1px solid var(--line);border-radius:999px;padding:4px 8px;font-size:11px;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:10px 7px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:500}
+.signal{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}.signal:last-child{border:0}
+label{display:block;color:var(--muted);font-size:12px;margin:8px 0 5px}.small{font-size:12px}.positive{color:var(--green)}.negative{color:var(--red)}
+#chart{height:360px;overflow:hidden;border-radius:12px}.empty{padding:20px;text-align:center;color:var(--muted)}
+.status{padding:10px;border-radius:10px;background:var(--panel2);color:var(--muted);margin-top:10px;font-size:13px}
+footer{color:var(--muted);font-size:12px;text-align:center;padding:8px 0 30px}
+@media(max-width:720px){.grid{grid-template-columns:1fr 1fr}main{padding:12px}.card{padding:13px}#chart{height:320px}}
+@media(max-width:420px){.grid{grid-template-columns:1fr}.metric{font-size:21px}}
+</style>
+</head>
+<body>
+<header><h1>🍁 MapleTrade AI</h1><p>Automated stock research • conservative paper trading • approval-first</p></header>
+<main>
+<div class="notice"><b>Simulation only.</b> This app does not connect to a broker or place real orders. Market data is retrieved from Yahoo Finance's chart endpoint when available; it may be delayed, incomplete, rate-limited, or unavailable. The analysis is a transparent rules engine, not a predictive AI model. Verify all information independently.</div>
+<section class="grid">
+<div class="card"><div class="muted">Paper account balance (CAD)</div><div class="metric" id="balance">$10,000.00</div><div class="muted">Virtual starting balance</div></div>
+<div class="card"><div class="muted">Open paper positions</div><div class="metric" id="openCount">0</div><div class="muted">No real money at risk</div></div>
+<div class="card"><div class="muted">Realized paper P/L (CAD)</div><div class="metric" id="pnl">$0.00</div><div class="muted">Based on entered exit prices</div></div>
+</section>
+<section class="card">
+<div class="sectionhead"><h2>Market chart</h2><span class="pill">TradingView widget</span></div>
+<div class="row"><select id="symbol"><option value="NASDAQ:AAPL">AAPL · Apple</option><option value="NASDAQ:MSFT">MSFT · Microsoft</option><option value="NASDAQ:NVDA">NVDA · NVIDIA</option><option value="NYSE:SHOP">SHOP · Shopify (US)</option><option value="TSX:SHOP">SHOP · Shopify (TSX)</option><option value="TSX:RY">RY · Royal Bank</option><option value="TSX:TD">TD · TD Bank</option><option value="TSX:ENB">ENB · Enbridge</option></select><button class="primary" id="loadChart">Load chart</button></div><div id="chart"></div>
+</section>
+<section class="card">
+<div class="sectionhead"><h2>Automated research desk</h2><span class="pill">Approval required</span></div>
+<p class="muted">Choose a stock and fetch recent daily price history. MapleTrade calculates the latest available close, 20-day and 50-day averages, RSI(14), and a conservative trend check. No order is created unless you review and approve it.</p>
+<div class="row"><div style="flex:1;min-width:180px"><label>Stock</label><select id="ticker" style="width:100%"><option value="AAPL|USD">AAPL · Apple (US)</option><option value="MSFT|USD">MSFT · Microsoft (US)</option><option value="NVDA|USD">NVDA · NVIDIA (US)</option><option value="SHOP|USD">SHOP · Shopify (US)</option><option value="SHOP.TO|CAD">SHOP · Shopify (TSX)</option><option value="RY.TO|CAD">RY · Royal Bank (TSX)</option><option value="TD.TO|CAD">TD · TD Bank (TSX)</option><option value="ENB.TO|CAD">ENB · Enbridge (TSX)</option></select></div><button class="primary" id="fetchAnalyze">Fetch data &amp; analyze</button></div>
+<div id="researchStatus" class="status">Ready. Tap “Fetch data & analyze” to request recent market history.</div>
+<div id="researchResult" class="empty">No analysis yet.</div>
+</section>
+<section class="card"><div class="sectionhead"><h2>Trade approval queue</h2><span class="pill">Nothing executes automatically</span></div><div id="queue" class="empty">No pending ideas.</div></section>
+<section class="card"><div class="sectionhead"><h2>Paper portfolio</h2><button id="reset" class="small">Reset paper account</button></div><div id="positions" class="empty">No open positions.</div></section>
+<section class="card"><h2>Safety rules</h2><ul class="small" style="color:var(--muted);line-height:1.7;padding-left:19px">
+<li>Only simulated trades are supported; no broker connection or real orders.</li><li>Every proposed trade requires manual approval.</li><li>Maximum simulated risk per trade: 0.5% of available CAD cash.</li><li>Initial stop reference: 2% below entry; shares are capped by available cash.</li><li>US-listed shares are converted to CAD using a separately fetched USD/CAD quote when available.</li><li>No leverage, margin, short selling, options, or automatic execution.</li><li>Reject any idea if data is stale, incomplete, or the setup is unclear.</li></ul></section>
+<footer>MapleTrade AI · Prototype v0.2 · Research rules are educational, not investment advice.</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const blank={cash:10000,positions:[],queue:[],realized:0};
+let state;try{state=JSON.parse(localStorage.getItem('mapletrade-v2')||'null')||blank}catch(e){state=blank}
+const money=n=>new Intl.NumberFormat('en-CA',{style:'currency',currency:'CAD'}).format(n);
+const fmt=(n,c='USD')=>new Intl.NumberFormat('en-CA',{style:'currency',currency:c,maximumFractionDigits:2}).format(n);
+function save(){localStorage.setItem('mapletrade-v2',JSON.stringify(state));render()}
+function render(){
+ $('balance').textContent=money(state.cash);$('openCount').textContent=state.positions.length;$('pnl').textContent=money(state.realized);
+ $('queue').innerHTML=state.queue.length?state.queue.map((q,i)=>`<div class="signal"><div><b>${q.ticker}</b> · ${fmt(q.price,q.currency)} <div class="muted">${q.reason} · ${q.shares} shares · stop ${fmt(q.stop,q.currency)} · estimated cost ${money(q.costCAD)}</div></div><div class="row"><button class="good" onclick="approve(${i})">Approve paper trade</button><button class="bad" onclick="reject(${i})">Reject</button></div></div>`).join(''):'<div class="empty">No pending ideas.</div>';
+ $('positions').innerHTML=state.positions.length?`<table><thead><tr><th>Ticker</th><th>Entry</th><th>Shares</th><th>Stop</th><th>Action</th></tr></thead><tbody>${state.positions.map((p,i)=>`<tr><td><b>${p.ticker}</b></td><td>${fmt(p.price,p.currency)}</td><td>${p.shares}</td><td>${fmt(p.stop,p.currency)}</td><td><button class="small" onclick="closePosition(${i})">Close</button></td></tr>`).join('')}</tbody></table><p class="muted">Enter an exit price in the same currency as the entry. P/L is converted using the entry FX rate and is not marked to market.</p>`:'<div class="empty">No open positions.</div>';
+}
+function sma(a,n){return a.slice(-n).reduce((s,x)=>s+x,0)/n}
+function rsi(a,n=14){if(a.length<n+1)return null;let g=0,l=0;for(let i=a.length-n;i<a.length;i++){let d=a[i]-a[i-1];if(d>0)g+=d;else l-=d}if(l===0)return 100;return 100-100/(1+(g/n)/(l/n))}
+async function chart(){const sym=$('symbol').value;$('chart').innerHTML=`<iframe title="TradingView chart" src="https://www.tradingview.com/widgetembed/?symbol=${encodeURIComponent(sym)}&interval=D&hidesidetoolbar=0&symboledit=1&saveimage=0&toolbarbg=%23121d30&theme=dark&style=1&timezone=America%2FToronto&withdateranges=1&hideideas=1" style="width:100%;height:100%;border:0" allowtransparency="true" scrolling="no"></iframe>`}
+async function getChart(symbol,range='6mo',minCloses=55){
+ const url=`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=${range}&interval=1d&events=history`;
+ const res=await fetch(url,{cache:'no-store'});if(!res.ok)throw new Error(`Market-data request failed (${res.status}).`);const data=await res.json();
+ const result=data?.chart?.result?.[0];if(!result)throw new Error(data?.chart?.error?.description||'No market data was returned.');
+ const q=result.indicators?.quote?.[0], closes=(q?.close||[]).filter(x=>Number.isFinite(x));
+ if(closes.length<minCloses)throw new Error(`Not enough price history returned (need ${minCloses} data points).`);
+ return {result,closes,latest:closes[closes.length-1],currency:result.meta?.currency||'USD',timestamp:result.timestamp?.[result.timestamp.length-1]};
+}
+async function fetchAndAnalyze(){
+ const [ticker,currency]= $('ticker').value.split('|');$('fetchAnalyze').disabled=true;$('researchStatus').textContent=`Fetching daily market history for ${ticker}…`;
+ $('researchResult').innerHTML='<div class="empty">Analyzing…</div>';
+ try{
+  const symbol=currency==='CAD'?ticker+'.TO':ticker;const d=await getChart(symbol);let fx=1;
+  if(currency==='USD'){const f=await getChart('USDCAD=X','5d',1);fx=f.latest;}
+  const price=d.latest,ma20=sma(d.closes,20),ma50=sma(d.closes,50),momentum=rsi(d.closes);
+  const date=d.timestamp?new Date(d.timestamp*1000).toLocaleString('en-CA',{timeZone:'America/Toronto'}):'date unavailable';
+  const trend=price>ma20&&ma20>ma50,notOverheated=momentum===null||momentum<70;
+  const ok=trend&&notOverheated;
+  const reason=ok?'Trend filter passed: latest close > 20-day average > 50-day average, and RSI is below 70.':!trend?'Trend filter not met: require latest close > 20-day average > 50-day average.':'Momentum caution: RSI(14) is 70 or higher; no paper idea created.';
+  const riskPerShareCAD=price*.02*fx,maxRisk=state.cash*.005,shares=Math.floor(Math.min(maxRisk/riskPerShareCAD,state.cash/(price*fx)));
+  const info={ticker,price,currency,fx,ma20,ma50,rsi:momentum,shares,reason,ok,date};
+  window.latestResearch=info;
+  $('researchStatus').textContent=`Data returned for ${ticker}. Latest daily close: ${date}. Verify the quote and currency before relying on it.`;
+  $('researchResult').innerHTML=`<div class="signal"><div><b>${ticker}</b><div class="muted">Latest available daily close · ${date}</div></div><b>${fmt(price,currency)}</b></div><div class="signal"><span>20-day average</span><b>${fmt(ma20,currency)}</b></div><div class="signal"><span>50-day average</span><b>${fmt(ma50,currency)}</b></div><div class="signal"><span>RSI (14)</span><b>${momentum===null?'N/A':momentum.toFixed(1)}</b></div><p class="${ok?'positive':'negative'}"><b>${ok?'Potential paper-trade setup':'No trade idea'}</b><br>${reason}</p>${ok&&shares>0?`<p class="muted">Proposed size: ${shares} shares · 2% stop reference · estimated CAD cost ${money(shares*price*fx)} · estimated risk ${money(shares*price*.02*fx)}.</p><button class="primary" id="addIdea">Send to approval queue</button>`:'<p class="muted">No order or pending trade was created.</p>'}`;
+  if(ok&&shares>0){$('addIdea').onclick=()=>{if(state.queue.some(x=>x.ticker===ticker)){alert('This ticker already has a pending idea.');return}state.queue.unshift({ticker,price,currency,fx,stop:price*.98,shares,costCAD:shares*price*fx,reason,created:new Date().toISOString()});save();$('researchStatus').textContent='Idea added to the approval queue. Nothing has been purchased.'}}
+ }catch(e){$('researchStatus').textContent='Could not fetch market data: '+e.message+' If this is a browser/API restriction, try again later; do not substitute guessed prices.';$('researchResult').innerHTML='<div class="empty">No analysis generated. No trade idea was created.</div>'}
+ finally{$('fetchAnalyze').disabled=false}
+}
+function approve(i){const q=state.queue[i];if(!q)return;if(q.costCAD>state.cash){alert('Insufficient simulated CAD cash.');return}state.cash-=q.costCAD;state.positions.push({...q});state.queue.splice(i,1);save()}
+function reject(i){state.queue.splice(i,1);save()}
+function closePosition(i){const p=state.positions[i];const raw=prompt(`Enter simulated exit price for ${p.ticker} in ${p.currency}:`);if(raw===null)return;const x=Number(raw);if(!(x>0)){alert('Enter a valid positive exit price.');return}const proceeds=x*p.shares*p.fx;state.cash+=proceeds;state.realized+=(x-p.price)*p.shares*p.fx;state.positions.splice(i,1);save()}
+function reset(){if(confirm('Reset all v0.2 simulated trades and restore $10,000 virtual CAD cash?')){state={...blank,positions:[],queue:[]};save()}}
+$('fetchAnalyze').onclick=fetchAndAnalyze;$('reset').onclick=reset;$('loadChart').onclick=chart;chart();render();
+window.approve=approve;window.reject=reject;window.closePosition=closePosition;
+</script>
+</body></html>
