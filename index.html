@@ -15,8 +15,8 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;p
 .small{font-size:13px}.tag{display:inline-block;padding:3px 8px;border-radius:20px;background:#263d5c}
 </style></head>
 <body><main>
-<h1>🍁 MapleTrade AI <small>v0.4</small></h1>
-<p class="muted">Conservative stock research · watchlist scanner · paper trading · manual approval</p>
+<h1>🍁 MapleTrade AI <small>v0.5</small></h1>
+<p class="muted">Three-level signals · watchlist scanner · paper trading · manual approval</p>
 <p class="warn"><b>Simulation only.</b> No broker connection or real orders. Prices are latest available daily closes and may be delayed, blocked, or unavailable. This tool is not investment advice.</p>
 
 <section class="panel">
@@ -68,7 +68,7 @@ function drawPortfolio(){
  $('positions').innerHTML=state.positions.length?'<h3>Open positions</h3><table><thead><tr><th>Ticker</th><th>Shares</th><th>Entry</th><th>Action</th></tr></thead><tbody>'+state.positions.map((p,i)=>`<tr><td>${escapeHtml(p.ticker)}</td><td>${p.shares}</td><td>${p.entry.toFixed(2)} ${escapeHtml(p.currency)}</td><td><button class="secondary" data-close="${i}">Close paper position</button></td></tr>`).join('')+'</tbody></table>':'<p class="muted">No open positions.</p>';
 }
 function renderResults(items){
- $('results').innerHTML=items.length?'<h3>Scan results</h3><table><thead><tr><th>Ticker</th><th>Close</th><th>SMA20</th><th>SMA50</th><th>RSI14</th><th>Filter</th></tr></thead><tbody>'+items.map(x=>`<tr><td><b>${escapeHtml(x.ticker)}</b></td><td>${x.close.toFixed(2)} ${escapeHtml(x.currency)}</td><td>${x.sma20.toFixed(2)}</td><td>${x.sma50.toFixed(2)}</td><td>${x.rsi.toFixed(1)}</td><td class="${x.pass?'good':'bad'}">${x.pass?'Passed':'Not passed'}</td></tr>`).join('')+'</tbody></table>':'';
+ $('results').innerHTML=items.length?'<h3>Scan results</h3><p class="muted small">Strong = passes every conservative rule and may enter the approval queue. Watch = worth monitoring, but not eligible for a paper trade. Rejected = does not meet the watch criteria.</p><table><thead><tr><th>Ticker</th><th>Close</th><th>SMA20</th><th>SMA50</th><th>RSI14</th><th>Signal</th></tr></thead><tbody>'+items.map(x=>x.error?`<tr><td><b>${escapeHtml(x.ticker)}</b></td><td colspan="5" class="bad">${escapeHtml(x.error)}</td></tr>`:`<tr><td><b>${escapeHtml(x.ticker)}</b></td><td>${x.close.toFixed(2)} ${escapeHtml(x.currency)}</td><td>${x.sma20.toFixed(2)}</td><td>${x.sma50.toFixed(2)}</td><td>${x.rsi.toFixed(1)}</td><td class="${x.pass?'good':x.watch?'':'bad'}"><b>${x.signal}</b><div class="small muted">${escapeHtml(x.reason)}</div></td></tr>`).join('')+'</tbody></table>':'';
 }
 $('save').onclick=()=>{try{let u=new URL($('endpoint').value.trim());if(!/^https:$/.test(u.protocol))throw Error();localStorage.setItem('mt-worker',u.href.replace(/\/$/,''));$('conn').textContent='Worker URL saved on this device.'}catch{$('conn').textContent='Enter a valid HTTPS Worker URL.'}};
 const saved=localStorage.getItem('mt-worker');if(saved){$('endpoint').value=saved;$('conn').textContent='A Worker URL is saved on this device.'}
@@ -82,8 +82,14 @@ $('scan').onclick=async()=>{
   try{
    let response=await fetch(u+'/?ticker='+encodeURIComponent(t));let j=await response.json();if(!response.ok||j.error)throw Error(j.error||'Request failed');
    let a=j.closes;if(!Array.isArray(a)||a.length<50)throw Error('Not enough price history');
-   let close=a.at(-1),s20=avg(a,20),s50=avg(a,50),rv=rsi(a),pass=close>s20&&s20>s50&&rv<70;
-   let item={ticker:t,close,sma20:s20,sma50:s50,rsi:rv,currency:j.currency||'USD',pass};results.push(item);
+   let close=a.at(-1),s20=avg(a,20),s50=avg(a,50),rv=rsi(a);
+   let pass=close>s20&&s20>s50&&rv<70;
+   let watch=!pass&&rv>=35&&rv<70&&(close>s20||s20>s50)&&Math.abs(close-s20)/s20<=0.04;
+   let signal=pass?'Strong':watch?'Watch':'Rejected';
+   let reason=pass?'Price above SMA20; SMA20 above SMA50; RSI below 70':
+     watch?'Near the 20-day average or trend alignment; monitor, no trade':
+     (rv>=70?'RSI at/above 70':close<=s20?'Price at/below SMA20':s20<=s50?'SMA20 at/below SMA50':'Does not meet conservative rules');
+   let item={ticker:t,close,sma20:s20,sma50:s50,rsi:rv,currency:j.currency||'USD',pass,watch,signal,reason};results.push(item);
    if(pass&&!state.queue.some(q=>q.ticker===t)&&!state.positions.some(p=>p.ticker===t)){
     let stop=close*.98,riskBudget=state.cash*Number($('risk').value),shares=Math.floor(Math.min(riskBudget/(close-stop),state.cash/close));
     if(shares>0)state.queue.push({ticker:t,shares,costCAD:shares*close,close,currency:item.currency});
