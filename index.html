@@ -1,111 +1,134 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MapleTrade AI v0.4</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#091323">
+<title>MapleTrade AI v0.6</title>
 <style>
-:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;padding:18px;background:#091323;color:#edf3ff;font:16px system-ui}main{max-width:900px;margin:auto}
-.panel{background:#122139;border:1px solid #263c5b;border-radius:16px;padding:16px;margin:14px 0}
-h1{margin:0;font-size:26px}h2{font-size:19px;margin:0 0 12px}.muted{color:#9aabc3}.warn{background:#302817;color:#ffe4a0;padding:12px;border-radius:12px}
-label{display:block;color:#9aabc3;margin:12px 0 5px}input,select{width:100%;padding:12px;border-radius:10px;background:#192b45;color:white;border:1px solid #39516e;font-size:16px}
-button{padding:12px 15px;border:0;border-radius:10px;background:#2670b8;color:white;font-weight:700;margin:10px 6px 0 0;font-size:15px}button.secondary{background:#40516b}button.danger{background:#8b3b42}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}.metric{background:#192b45;border-radius:12px;padding:12px}.metric strong{display:block;font-size:20px;margin-top:4px;overflow-wrap:anywhere}
-.good{color:#8be0ad}.bad{color:#ffaaa0}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>*{flex:1}
-table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;padding:9px 6px;border-bottom:1px solid #2a3e5c}th{color:#9aabc3}
-.small{font-size:13px}.tag{display:inline-block;padding:3px 8px;border-radius:20px;background:#263d5c}
-</style></head>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;padding:18px;background:#091323;color:#edf3ff;font:15px system-ui,-apple-system,sans-serif}main{max-width:900px;margin:auto}h1{margin:0;font-size:26px}h2{font-size:19px;margin:0 0 12px}.muted{color:#9aabc3}.panel{background:#122139;border:1px solid #263c5b;border-radius:16px;padding:16px;margin:14px 0}.warn{background:#302817;color:#ffe4a0;padding:12px;border-radius:12px;line-height:1.5}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.metric{background:#192b45;border-radius:12px;padding:12px;min-width:0}.metric small{color:#9aabc3;display:block}.metric strong{display:block;font-size:19px;overflow-wrap:anywhere}label{display:block;color:#9aabc3;margin:12px 0 5px}input,select{width:100%;padding:12px;border-radius:10px;background:#192b45;color:white;border:1px solid #39516e;font-size:16px}button{padding:11px 14px;border:0;border-radius:10px;background:#2670b8;color:white;font-weight:700;margin:8px 6px 0 0;font-size:14px}button.secondary{background:#40516a}button.danger{background:#8c3d45}button:disabled{opacity:.45}.good{color:#8be0ad}.bad{color:#ffaaa0}.watch{color:#ffd88a}.pill{display:inline-block;border-radius:20px;padding:3px 9px;background:#263c5b;font-size:12px;margin-right:5px}.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1;min-width:140px}.idea{border-top:1px solid #31435e;padding:12px 0}.idea:first-child{border-top:0}.small{font-size:13px}.tablewrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:8px;border-bottom:1px solid #31435e;white-space:nowrap}.empty{color:#9aabc3;padding:10px 0}.notice{font-size:13px;line-height:1.5;color:#b9c8dc}.hidden{display:none}@media(min-width:650px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+</style>
+</head>
 <body><main>
-<h1>🍁 MapleTrade AI <small>v0.5</small></h1>
-<p class="muted">Three-level signals · watchlist scanner · paper trading · manual approval</p>
-<p class="warn"><b>Simulation only.</b> No broker connection or real orders. Prices are latest available daily closes and may be delayed, blocked, or unavailable. This tool is not investment advice.</p>
+<h1>🍁 MapleTrade AI <small class="muted">v0.6</small></h1>
+<p class="muted">Long + short research · conservative risk · paper trading · approval required</p>
+<div class="warn"><b>Simulation only.</b> This app does not connect to a broker or place real orders. Signals are rule-based research filters, not predictions or proven profitable strategies. Market data may be delayed, incomplete, adjusted, or unavailable.</div>
 
 <section class="panel">
-<h2>1. Connect market data</h2>
+<h2>1. Data connection</h2>
 <label>Cloudflare Worker URL</label><input id="endpoint" placeholder="https://your-worker.workers.dev">
-<button id="save">Save connection</button><p id="conn" class="muted small">Your saved Worker URL stays on this device.</p>
+<div class="row"><button id="save">Save connection</button><button class="secondary" id="test">Test connection</button></div>
+<p id="conn" class="muted small">Your existing Worker URL can stay the same.</p>
 </section>
 
 <section class="panel">
-<h2>2. Watchlist scanner</h2>
-<label>Tickers (comma-separated)</label>
-<input id="tickers" value="AAPL, MSFT, NVDA, AMZN, GOOGL" placeholder="AAPL, MSFT, SHOP.TO, TD.TO">
-<p class="muted small">Enter symbols supported by your data provider. For Canadian listings, try provider symbols such as SHOP.TO or TD.TO. The current Worker/provider may not support every symbol.</p>
-<div class="row"><div><label>Risk per paper trade</label><select id="risk"><option value="0.005">Conservative · 0.5%</option><option value="0.0025">Extra cautious · 0.25%</option></select></div><div><label>Virtual starting balance (CAD)</label><input id="startCash" type="number" min="100" step="100" value="10000"></div></div>
-<button id="scan">Scan watchlist</button><button id="clearResults" class="secondary">Clear results</button>
-<p id="status" class="muted">Waiting for a scan.</p><div id="results"></div>
-</section>
-
-<section class="panel">
-<h2>3. Approval queue</h2><p class="muted small">Only ideas that pass the conservative filter can be queued. Approving opens a simulated position; it does not place an order.</p>
-<div id="queue">No pending ideas.</div>
-</section>
-
-<section class="panel">
-<h2>4. Paper portfolio</h2>
-<div class="grid">
-<div class="metric"><small>Virtual cash (CAD)</small><strong id="balance">$10,000.00</strong></div>
-<div class="metric"><small>Open positions</small><strong id="count">0</strong></div>
-<div class="metric"><small>Realized P/L (CAD)</small><strong id="realized">$0.00</strong></div>
+<h2>2. Research desk</h2>
+<label>Tickers (comma-separated)</label><input id="tickers" value="AAPL,MSFT,NVDA,AMZN,GOOGL" placeholder="AAPL,MSFT,SHOP.TO">
+<div class="row">
+<div><label>Risk per trade</label><select id="risk"><option value="0.005">Conservative · 0.5%</option><option value="0.0025">Extra cautious · 0.25%</option></select></div>
+<div><label>USD to CAD rate (manual)</label><input id="fx" type="number" min="0" step="0.0001" placeholder="Enter current rate, e.g. 1.40"></div>
 </div>
-<div id="positions"></div>
-<button id="reset" class="danger">Reset paper account</button>
+<p class="notice">For USD tickers, enter a current USD/CAD rate from a source you trust before approving a paper trade. The app will not invent an exchange rate. CAD tickers do not need this field.</p>
+<button id="scan">Scan long + short</button>
+<p id="status" class="muted">Waiting for data connection.</p>
+<div id="results"></div>
 </section>
-<p class="muted small">Educational prototype only. Verify all market information independently. Paper results do not predict real trading results.</p>
+
+<section class="panel">
+<h2>3. Paper account</h2>
+<div class="grid">
+<div class="metric"><small>Virtual CAD cash</small><strong id="balance">CAD $10,000.00</strong></div>
+<div class="metric"><small>Open positions</small><strong id="count">0</strong></div>
+<div class="metric"><small>Pending approvals</small><strong id="pending">0</strong></div>
+<div class="metric"><small>Closed trades</small><strong id="closed">0</strong></div>
+</div>
+<p class="notice">The virtual account starts with CAD $10,000. USD paper trades are enabled only when you enter a USD/CAD rate; the conversion is an estimate, not a live FX feed. This is a simplified educational ledger, not a broker margin model.</p>
+<h2 style="margin-top:18px">Approval queue</h2><div id="queue" class="empty">No pending ideas.</div>
+<h2 style="margin-top:18px">Open positions</h2><div id="positions" class="empty">No open positions.</div>
+<h2 style="margin-top:18px">Trade history</h2><div id="history" class="empty">No closed trades yet.</div>
+</section>
+<p class="muted small">Educational prototype only. Verify data independently. I'm not a financial advisor. Never use this prototype as the sole basis for a trade.</p>
 </main>
 <script>
 const $=id=>document.getElementById(id);
-const STORE='mapletrade-v04-state';
-const defaultState=()=>({cash:10000,realized:0,queue:[],positions:[]});
-let state=(()=>{try{return {...defaultState(),...JSON.parse(localStorage.getItem(STORE)||'{}')}}catch{return defaultState()}})();
-function saveState(){localStorage.setItem(STORE,JSON.stringify(state));drawPortfolio()}
-function money(n){return new Intl.NumberFormat('en-CA',{style:'currency',currency:'CAD'}).format(n)}
-function avg(a,n){return a.slice(-n).reduce((s,x)=>s+x,0)/n}
-function rsi(a){let g=0,l=0;for(let i=a.length-14;i<a.length;i++){let d=a[i]-a[i-1];if(d>0)g+=d;else l-=d}return l===0?100:100-100/(1+g/l)}
-function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function drawPortfolio(){
- $('balance').textContent=money(state.cash);$('count').textContent=state.positions.length;$('realized').textContent=money(state.realized);
- $('queue').innerHTML=state.queue.length?state.queue.map((q,i)=>`<div class="metric"><b>${escapeHtml(q.ticker)}</b> · ${q.shares} shares · estimated cost ${money(q.costCAD)}<br><span class="muted small">Reference close: ${q.close.toFixed(2)} ${escapeHtml(q.currency)}</span><br><button data-approve="${i}">Approve paper trade</button><button class="secondary" data-reject="${i}">Reject</button></div>`).join(''):'<p class="muted">No pending ideas.</p>';
- $('positions').innerHTML=state.positions.length?'<h3>Open positions</h3><table><thead><tr><th>Ticker</th><th>Shares</th><th>Entry</th><th>Action</th></tr></thead><tbody>'+state.positions.map((p,i)=>`<tr><td>${escapeHtml(p.ticker)}</td><td>${p.shares}</td><td>${p.entry.toFixed(2)} ${escapeHtml(p.currency)}</td><td><button class="secondary" data-close="${i}">Close paper position</button></td></tr>`).join('')+'</tbody></table>':'<p class="muted">No open positions.</p>';
+const KEY='mapletrade-v06-state', URLKEY='mt-worker';
+let cash=10000, queue=[], positions=[], history=[], latest={};
+function money(n,cur='CAD'){return new Intl.NumberFormat('en-CA',{style:'currency',currency:cur,maximumFractionDigits:2}).format(n)}
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');if(Number.isFinite(s.cash))cash=s.cash;queue=Array.isArray(s.queue)?s.queue:[];positions=Array.isArray(s.positions)?s.positions:[];history=Array.isArray(s.history)?s.history:[]}catch{};const u=localStorage.getItem(URLKEY);if(u)$('endpoint').value=u;draw()}
+function saveState(){localStorage.setItem(KEY,JSON.stringify({cash,queue,positions,history}))}
+function draw(){
+ $('balance').textContent=money(cash);$('count').textContent=positions.length;$('pending').textContent=queue.length;$('closed').textContent=history.length;
+ $('queue').innerHTML=queue.length?queue.map((q,i)=>`<div class="idea"><b>${esc(q.ticker)}</b> <span class="pill">${q.side.toUpperCase()}</span><span class="pill">${q.currency}</span><p class="small">Entry ${q.entry.toFixed(2)} · Stop ${q.stop.toFixed(2)} · Target ${q.target.toFixed(2)} · ${q.shares} shares · Max planned risk ${money(q.riskCAD)}</p><button data-approve="${i}">Approve paper trade</button><button class="danger" data-reject="${i}">Reject</button></div>`).join(''):'<div class="empty">No pending ideas.</div>';
+ $('positions').innerHTML=positions.length?positions.map((p,i)=>`<div class="idea"><b>${esc(p.ticker)}</b> <span class="pill">${p.side.toUpperCase()}</span><span class="pill">${p.currency}</span><p class="small">${p.shares} shares · Entry ${p.entry.toFixed(2)} · Stop ${p.stop.toFixed(2)} · Target ${p.target.toFixed(2)} · Reserved ${money(p.reservedCAD)}</p><button data-close="${i}">Close at latest scanned price</button></div>`).join(''):'<div class="empty">No open positions.</div>';
+ $('history').innerHTML=history.length?history.slice().reverse().map(h=>`<div class="idea small"><b>${esc(h.ticker)}</b> ${h.side.toUpperCase()} · P/L ${money(h.pnlCAD)} · ${esc(h.reason)}</div>`).join(''):'<div class="empty">No closed trades yet.</div>';
 }
-function renderResults(items){
- $('results').innerHTML=items.length?'<h3>Scan results</h3><p class="muted small">Strong = passes every conservative rule and may enter the approval queue. Watch = worth monitoring, but not eligible for a paper trade. Rejected = does not meet the watch criteria.</p><table><thead><tr><th>Ticker</th><th>Close</th><th>SMA20</th><th>SMA50</th><th>RSI14</th><th>Signal</th></tr></thead><tbody>'+items.map(x=>x.error?`<tr><td><b>${escapeHtml(x.ticker)}</b></td><td colspan="5" class="bad">${escapeHtml(x.error)}</td></tr>`:`<tr><td><b>${escapeHtml(x.ticker)}</b></td><td>${x.close.toFixed(2)} ${escapeHtml(x.currency)}</td><td>${x.sma20.toFixed(2)}</td><td>${x.sma50.toFixed(2)}</td><td>${x.rsi.toFixed(1)}</td><td class="${x.pass?'good':x.watch?'':'bad'}"><b>${x.signal}</b><div class="small muted">${escapeHtml(x.reason)}</div></td></tr>`).join('')+'</tbody></table>':'';
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function sma(a,n){if(a.length<n)throw Error('Not enough closes for SMA '+n);return a.slice(-n).reduce((x,y)=>x+y,0)/n}
+function wilderRSI(a,n=14){
+ if(a.length<n+1)throw Error('Not enough closes for RSI');
+ let gain=0,loss=0;
+ for(let i=1;i<=n;i++){const d=a[i]-a[i-1];gain+=Math.max(d,0);loss+=Math.max(-d,0)}
+ let ag=gain/n,al=loss/n;
+ for(let i=n+1;i<a.length;i++){const d=a[i]-a[i-1];ag=(ag*(n-1)+Math.max(d,0))/n;al=(al*(n-1)+Math.max(-d,0))/n}
+ if(al===0)return ag===0?50:100;
+ return 100-100/(1+ag/al)
 }
-$('save').onclick=()=>{try{let u=new URL($('endpoint').value.trim());if(!/^https:$/.test(u.protocol))throw Error();localStorage.setItem('mt-worker',u.href.replace(/\/$/,''));$('conn').textContent='Worker URL saved on this device.'}catch{$('conn').textContent='Enter a valid HTTPS Worker URL.'}};
-const saved=localStorage.getItem('mt-worker');if(saved){$('endpoint').value=saved;$('conn').textContent='A Worker URL is saved on this device.'}
+function classify(a){
+ if(!Array.isArray(a)||a.some(x=>!Number.isFinite(Number(x))||Number(x)<=0))throw Error('Price history contains invalid values');
+ a=a.map(Number);if(a.length<60)throw Error('Need at least 60 daily closes; received '+a.length);
+ const c=a[a.length-1],m20=sma(a,20),m50=sma(a,50),r=wilderRSI(a);
+ const long=c>m20&&m20>m50&&r>=45&&r<68;
+ const short=c<m20&&m20<m50&&r>32&&r<=55;
+ const near20=Math.abs(c-m20)/m20<=.04;
+ let side=long?'long':short?'short':'none',grade=side==='none'?'Rejected':'Strong';
+ if(side==='none'&&near20&&r>=35&&r<=70)grade='Watch';
+ return {close:c,m20,m50,rsi:r,side,grade};
+}
+function getCurrency(j,t){const c=String(j.currency||'').toUpperCase();if(c==='USD'||c==='CAD')return c;if(/\.TO$|\.V$|\.CN$|\.NE$/.test(t))return 'CAD';return 'USD'}
+function fxFor(cur){if(cur==='CAD')return 1;const v=Number($('fx').value);return Number.isFinite(v)&&v>0?v:null}
+function makeIdea(t,cur,z){
+ const fx=fxFor(cur);if(!fx)return null;
+ const side=z.side,entry=z.close,stop=side==='long'?entry*.98:entry*1.02,target=side==='long'?entry+(entry-stop)*2:entry-(stop-entry)*2;
+ const riskCAD=cash*Number($('risk').value),riskPerShareCAD=Math.abs(entry-stop)*fx;
+ const shares=Math.floor(riskCAD/riskPerShareCAD);
+ if(shares<1)return null;
+ const notionalCAD=shares*entry*fx;
+ // Long requires full purchase value. Short uses a conservative 150% notional reserve.
+ const reservedCAD=side==='long'?notionalCAD:notionalCAD*1.5;
+ if(reservedCAD>cash)return null;
+ return {ticker:t,currency:cur,side,entry,stop,target,shares,riskCAD:shares*riskPerShareCAD,notionalCAD,reservedCAD,fx,created:Date.now()};
+}
+function renderResult(t,cur,z,idea){
+ const side=z.side==='none'?'No trade':z.side.toUpperCase();
+ const cls=z.grade==='Strong'?'good':z.grade==='Watch'?'watch':'bad';
+ return `<div class="idea"><b>${esc(t)}</b> <span class="pill">${cur}</span> <span class="${cls}"><b>${z.grade}</b></span><div class="grid" style="margin-top:9px"><div class="metric"><small>Latest close</small><strong>${z.close.toFixed(2)}</strong></div><div class="metric"><small>SMA 20 / 50</small><strong>${z.m20.toFixed(2)} / ${z.m50.toFixed(2)}</strong></div><div class="metric"><small>Wilder RSI 14</small><strong>${z.rsi.toFixed(1)}</strong></div><div class="metric"><small>Direction</small><strong>${side}</strong></div></div>${idea?`<p class="small">Entry ${idea.entry.toFixed(2)} · Stop ${idea.stop.toFixed(2)} · Target ${idea.target.toFixed(2)} · Size ${idea.shares} shares · Risk ${money(idea.riskCAD)}</p><button data-queue="${esc(t)}">Add ${z.side} idea to approval queue</button>`:z.side!=='none'?'<p class="small watch">No queue: enter a valid USD/CAD rate, or available cash/risk budget is too small.</p>':''}<p class="notice">Rule-based screen only. ${z.side==='long'?'Long filter: close > SMA20 > SMA50 and RSI 45–68.':z.side==='short'?'Short filter: close < SMA20 < SMA50 and RSI 32–55.':'No strong directional alignment.'} A Watch result is informational only.</p></div>`;
+}
+$('save').onclick=()=>{try{const u=new URL($('endpoint').value.trim());if(!/^https:$/.test(u.protocol))throw Error();localStorage.setItem(URLKEY,u.href.replace(/\/$/,''));$('conn').textContent='Worker URL saved.'}catch{$('conn').textContent='Enter a valid HTTPS Worker URL.'}};
+$('test').onclick=async()=>{const u=localStorage.getItem(URLKEY);if(!u){$('conn').textContent='Save the Worker URL first.';return}try{const r=await fetch(u+'/?ticker=AAPL');const j=await r.json();if(!r.ok||j.error||!Array.isArray(j.closes))throw Error(j.error||'Unexpected Worker response');$('conn').textContent='Connection works. '+j.closes.length+' daily closes received.'}catch(e){$('conn').textContent='Connection test failed: '+e.message}};
 $('scan').onclick=async()=>{
- let u=localStorage.getItem('mt-worker'),tickers=[...new Set($('tickers').value.toUpperCase().split(',').map(x=>x.trim()).filter(Boolean))];
- if(!u){$('status').textContent='Save your Worker URL first.';return}
- if(!tickers.length){$('status').textContent='Enter at least one ticker.';return}
- $('scan').disabled=true;$('status').textContent=`Scanning ${tickers.length} ticker(s)…`;let results=[];
- for(let i=0;i<tickers.length;i++){
-  const t=tickers[i];$('status').textContent=`Scanning ${t} (${i+1}/${tickers.length})…`;
-  try{
-   let response=await fetch(u+'/?ticker='+encodeURIComponent(t));let j=await response.json();if(!response.ok||j.error)throw Error(j.error||'Request failed');
-   let a=j.closes;if(!Array.isArray(a)||a.length<50)throw Error('Not enough price history');
-   let close=a.at(-1),s20=avg(a,20),s50=avg(a,50),rv=rsi(a);
-   let pass=close>s20&&s20>s50&&rv<70;
-   let watch=!pass&&rv>=35&&rv<70&&(close>s20||s20>s50)&&Math.abs(close-s20)/s20<=0.04;
-   let signal=pass?'Strong':watch?'Watch':'Rejected';
-   let reason=pass?'Price above SMA20; SMA20 above SMA50; RSI below 70':
-     watch?'Near the 20-day average or trend alignment; monitor, no trade':
-     (rv>=70?'RSI at/above 70':close<=s20?'Price at/below SMA20':s20<=s50?'SMA20 at/below SMA50':'Does not meet conservative rules');
-   let item={ticker:t,close,sma20:s20,sma50:s50,rsi:rv,currency:j.currency||'USD',pass,watch,signal,reason};results.push(item);
-   if(pass&&!state.queue.some(q=>q.ticker===t)&&!state.positions.some(p=>p.ticker===t)){
-    let stop=close*.98,riskBudget=state.cash*Number($('risk').value),shares=Math.floor(Math.min(riskBudget/(close-stop),state.cash/close));
-    if(shares>0)state.queue.push({ticker:t,shares,costCAD:shares*close,close,currency:item.currency});
-   }
-  }catch(e){results.push({ticker:t,error:e.message})}
-  renderResults(results);saveState();
- }
- $('status').textContent=`Scan complete. ${results.filter(x=>!x.error).length} successful; ${results.filter(x=>x.error).length} unavailable/error. Passing ideas, if any, are in the approval queue.`;
+ const u=localStorage.getItem(URLKEY),tickers=[...new Set($('tickers').value.toUpperCase().split(',').map(x=>x.trim()).filter(Boolean))];
+ if(!u){$('status').textContent='Save the Worker URL first.';return}if(!tickers.length){$('status').textContent='Enter at least one ticker.';return}
+ $('scan').disabled=true;$('status').textContent='Scanning '+tickers.length+' ticker(s)…';$('results').innerHTML='';
+ const blocks=[];
+ for(const t of tickers){try{
+  const r=await fetch(u+'/?ticker='+encodeURIComponent(t));const j=await r.json();if(!r.ok||j.error)throw Error(j.error||'Request failed');
+  if(!Array.isArray(j.closes))throw Error('Worker did not return a closes array');
+  const z=classify(j.closes),cur=getCurrency(j,t);latest[t]={price:z.close,currency:cur,fx:fxFor(cur)};
+  const idea=z.side==='none'?null:makeIdea(t,cur,z);
+  blocks.push(renderResult(t,cur,z,idea));
+  // Store only current scan's calculated idea in an in-memory map for explicit queue action.
+  if(idea)latest[t].idea=idea;
+ }catch(e){blocks.push(`<div class="idea"><b>${esc(t)}</b> <span class="bad">Data rejected</span><p class="small">${esc(e.message)}</p></div>`)}}
+ $('results').innerHTML=blocks.join('')||'<p class="empty">No results.</p>';
+ $('status').textContent='Scan complete. Latest available daily closes only; timestamps are not supplied by the current Worker.';
  $('scan').disabled=false;
 };
-$('clearResults').onclick=()=>{$('results').innerHTML='';$('status').textContent='Results cleared.'};
 document.addEventListener('click',e=>{
- if(e.target.dataset.approve!==undefined){let i=+e.target.dataset.approve,q=state.queue.splice(i,1)[0];if(q&&q.costCAD<=state.cash){state.cash-=q.costCAD;state.positions.push({ticker:q.ticker,shares:q.shares,entry:q.close,currency:q.currency,costCAD:q.costCAD})}else if(q){state.queue.splice(i,0,q);alert('Not enough virtual cash for this paper trade.')}saveState()}
- if(e.target.dataset.reject!==undefined){state.queue.splice(+e.target.dataset.reject,1);saveState()}
- if(e.target.dataset.close!==undefined){let p=state.positions.splice(+e.target.dataset.close,1)[0];if(p){let proceeds=p.costCAD;state.cash+=proceeds;state.realized+=0}saveState();alert('Position closed at its recorded entry value for bookkeeping only. This prototype does not fetch an exit price yet.')}
+ const q=e.target.dataset.queue;if(q){const idea=latest[q]?.idea;if(!idea)return;queue.push(idea);saveState();draw();e.target.disabled=true;e.target.textContent='Added to approval queue';}
+ const ai=e.target.dataset.approve;if(ai!==undefined){const p=queue[+ai];if(!p)return;if(p.reservedCAD>cash){alert('Not enough virtual CAD cash.');return}cash-=p.reservedCAD;positions.push({...p});queue.splice(+ai,1);saveState();draw()}
+ const ri=e.target.dataset.reject;if(ri!==undefined){queue.splice(+ri,1);saveState();draw()}
+ const ci=e.target.dataset.close;if(ci!==undefined){const p=positions[+ci];if(!p)return;const now=latest[p.ticker];if(!now||now.currency!==p.currency){alert('Scan this ticker again before closing.');return}const exit=now.price;const pnl=(p.side==='long'?exit-p.entry:p.entry-exit)*p.shares*p.fx;cash+=p.reservedCAD+pnl;history.push({ticker:p.ticker,side:p.side,pnlCAD:pnl,reason:'Closed at latest scanned close'});positions.splice(+ci,1);saveState();draw()}
 });
-$('reset').onclick=()=>{if(confirm('Reset virtual cash, queue and positions on this device?')){state=defaultState();state.cash=Math.max(100,Number($('startCash').value)||10000);saveState()}};
-drawPortfolio();
-</script></body></html>
+load();
+</script>
+</body></html>
